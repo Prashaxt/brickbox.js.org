@@ -18,7 +18,7 @@ export const PAGES: PageMeta[] = [
     path: '/',
     title: 'brickbox: give any element real depth | 3D CSS library',
     description:
-      'brickbox is a small open-source library that turns any element into a 3D slab. React, HTML custom element or plain JavaScript. About 9.8 KB gzipped, no dependencies.',
+      'brickbox is a small open-source library that turns any element into a 3D slab. React, HTML custom element or plain JavaScript. About 10 KB gzipped, no dependencies.',
   },
   {
     path: '/docs/',

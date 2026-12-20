@@ -57,7 +57,7 @@ export default function Home() {
           <div className="pn c-green s4 stat">
             <span className="pill">Size</span>
             <div className="bot">
-              <div className="big">9.8 KB</div>
+              <div className="big">about 10&nbsp;KB</div>
               <p>gzipped, with no dependencies.</p>
             </div>
           </div>

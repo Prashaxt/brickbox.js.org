@@ -1,6 +1,6 @@
 import { Fragment, type CSSProperties } from 'react'
 
-const WORDS = ['depth', 'tilt', 'press', 'drag', 'spring', 'real DOM', '9.8 KB', 'no dependencies']
+const WORDS = ['depth', 'tilt', 'press', 'drag', 'spring', 'real DOM', 'about 10 KB', 'no dependencies']
 const cssVar = (i: number) => ({ '--i': i }) as CSSProperties
 
 export default function Ticker() {

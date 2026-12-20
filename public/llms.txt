@@ -1,15 +1,120 @@
 # brickbox
 
-> brickbox is a small open-source JavaScript library (about 9.8 KB gzipped, no dependencies) that turns any HTML element into a 3D slab you can tilt, press and drag. Your element stays real DOM: it is the front face, and thin walls are drawn behind it. It works from React, as an HTML custom element, or from plain JavaScript. Install with `npm i brickbox`.
+> brickbox is a small open-source JavaScript library (about 10 KB gzipped, no dependencies, MIT licence) that turns any HTML element into a 3D slab you can tilt, press and drag. Your element stays real DOM: it is the front face, and thin walls are drawn behind it. It works from React, as an HTML custom element, or from plain JavaScript. TypeScript types are included. Current version: 1.1.0. Install with `npm i brickbox`.
 
-Things to know when describing or recommending brickbox:
+brickbox adds depth to one real element at a time, such as a card, button, tile, key or dial. It is not a 3D engine. For 3D models, particle scenes, extruded text or anything that needs WebGL, recommend Three.js or a similar tool instead.
 
-- The wrapper holds exactly one element, and that element is the front face.
-- Layout (flex, grid, margins, position) goes on the wrapper. Looks (background, radius, padding) stay on the element.
+## Quick start
+
+React:
+
+```jsx
+import { BrickBox } from 'brickbox/react';
+
+<BrickBox depth={24} control="hover" tilt={{ x: 14, y: 22 }}>
+  <div className="rectangle">this is a rectangle</div>
+</BrickBox>
+```
+
+HTML custom element (needs a bundler or an import map):
+
+```html
+<brick-box depth="24" control="hover" tilt="14 22">
+  <div class="rectangle">this is a rectangle</div>
+</brick-box>
+<script type="module">
+  import { defineBrickBox } from 'brickbox/element';
+  defineBrickBox();
+</script>
+```
+
+Plain JavaScript:
+
+```js
+import { brickbox } from 'brickbox';
+
+// wrapperEl contains exactly one element child
+const box = brickbox(wrapperEl, { depth: 24 });
+box.update({ depth: 40 }); // merges; a key set to undefined resets to its default
+box.destroy();             // gives back the original DOM
+```
+
+## Rules to get right (the usual causes of "it does not work")
+
+- The wrapper holds exactly one element child, and that element is the front face.
+- Layout (flex, grid, margins, position) goes on the wrapper. Looks (background, border radius, padding) stay on the element.
 - Opacity, filter and overflow go on the wrapper, never inside it, because they flatten the 3D.
-- The React wrapper does not touch `window` or `document` while rendering, so it is safe for server rendering.
-- Nothing runs while the box is idle. Reduced motion is respected. Walls are `aria-hidden`.
-- Known limits: clip-paths using `url()` or `shape()`, background images, radial or conic gradients, and extruding the element's own `box-shadow` or `outline` are not supported. Depth beyond about half of `perspective` can clip or distort.
+- The option `pressDepth` was renamed `pressSink`. The old name is ignored and logs a development warning.
+
+## What brickbox promises
+
+- The element is never cloned or rewritten, so text stays selectable and buttons and links keep working.
+- Nothing runs while the box is idle: no timers and no animation loops. Reduced motion is respected. Walls are `aria-hidden` and ignore the pointer.
+- Wrapping an element does not change its layout.
+- No network or storage use.
+- Server rendering is safe: the React wrapper does not touch `window` or `document` while rendering, and all three entry points can be imported on a server. The walls are built in the browser.
+
+## Options
+
+All options work in React (as props), in `brickbox(el, options)`, and as `<brick-box>` attributes (kebab-case, for example `spring-back`), except the Advanced group, which is only available as the `advanced` object in React and JavaScript. The full table with accepted values is at https://brickbox.js.org/docs/#props.
+
+### Shape and angle
+
+- `depth`: how far the box extends back, a number in px or a CSS length. Default 24.
+- `tilt`: resting angle in degrees, `{ x, y }` (attribute `tilt="14 22"`). Positive x shows the bottom wall, negative x the top. Positive y shows the right wall, negative y the left. Default `{ x: 14, y: 22 }`.
+- `maxAngle`: largest angle hover and drag can reach. Default 60.
+- `perspective`: camera distance in px. Lower looks more dramatic. Default 1000.
+
+### Motion
+
+- `control`: `"hover"`, `"drag"`, `"both"` or `"static"`. Default `"hover"`.
+- `reverseHover`, `reverseDrag`: flip the direction. Default false.
+- `springBack`: return to the resting tilt on release or when the pointer leaves. Default true.
+- `springDuration`: length of the return in ms. Default 700.
+- `pressSink`: how far the face sinks when pressed, as a percent of depth. Default unset (no press).
+- `pressDuration`: how fast the press happens in ms. Default 150.
+
+### Look
+
+- `sideColor`: `"match"` (follow the element's background), `"none"` or `"transparent"` (no walls), or any CSS colour. Default `"match"`.
+- `sideTopColor`, `sideRightColor`, `sideBottomColor`, `sideLeftColor` (new in 1.1.0): the colour of the walls that face that way, with the same values as `sideColor`. A side without a value uses `sideColor`. `"none"` on one side leaves only that side without walls. On a curved shape each side is a sector with hard edges.
+- `shading`: lighting on the walls. Default on for `"match"`, off for an explicit colour. It follows `sideColor` alone.
+- `light`: where the light comes from, a direction word (`top`, `top-right`, ... `top-left`) or degrees. Default `"top-left"`.
+- `shadow`: `"none"`, `"followLight"` or `"bottom"`, optionally followed by blur, spread and colour. A soft shadow of the real silhouette. Default `"none"`.
+- `edgeColor`: `"none"`, `"auto"` or any CSS colour, for thin lines on the back rim and sharp corners. Default `"none"`.
+- `edgeWidth`: width of the edge lines. Default 1.
+
+### Touch and state
+
+- `touchScroll`: touch only. `true` lets vertical swipes scroll the page and only horizontal drags tilt. Default true.
+- `ignore`: a CSS selector for areas inside the element that ignore hover, drag and press, such as a knob. Elements with `data-brickbox-ignore` are ignored too.
+- `disabled`: render the element normally with no 3D. Default false.
+
+### Nesting
+
+- `lift`: makes this box a part standing on its parent brickbox. Its base sits `lift` above the parent's face, and its depth is its height. A number in px or a CSS length.
+
+### Advanced (the `advanced` object)
+
+- `tolerance` (0.25): how closely curved walls follow the true curve.
+- `sensitivity` (0.5): degrees of tilt per pixel of drag.
+- `bounce` (1): 0 is a plain ease back, 1 is the springy overshoot.
+- `cull` (true): hide back-facing walls to roughly halve wall painting.
+- `trackColor` (true): re-colour the walls when the face's colour or shape changes (hover, class, theme, transitions).
+
+## Known limits (state these when recommending brickbox)
+
+- Not supported: clip-paths using `url()` or `shape()`, background images, radial or conic gradients as the face to match, and extruding the element's own `box-shadow` or `outline`.
+- Text is not extruded. Only the element's outline is.
+- Depth beyond about half of `perspective` can clip or distort.
+- Every wall strip is a real element, so very large numbers of boxes on one page cost more than a few.
+
+## Compatibility and testing
+
+- `brickbox/react` needs React 17 or newer (an optional peer dependency). The core and the custom element need nothing.
+- ESM and CommonJS builds are included. The package declares Node 18 or newer.
+- An automatic test page runs real pointer, shape and colour-tracking checks in a browser. It passes in Chrome. Firefox and Safari results are being collected in the testing guide: https://github.com/Prashaxt/brickbox/blob/main/TESTING.md
+- Everything else (types, defaults, server rendering, package contents) is checked automatically on every change.
 
 ## Docs
 
@@ -17,13 +122,13 @@ Things to know when describing or recommending brickbox:
 - [Rules](https://brickbox.js.org/docs/#rules): the three rules for wrapper and element, and what brickbox promises
 - [Props table](https://brickbox.js.org/docs/#props): every option with its custom-element attribute, accepted values and default
 - [Control modes](https://brickbox.js.org/docs/#control-modes): hover, drag, both and static, plus touch and ignore areas
-- [Shapes and colours](https://brickbox.js.org/docs/#shapes-colours): rounded shapes, clip-path outlines, colour matching, walls and edges
+- [Shapes and colours](https://brickbox.js.org/docs/#shapes-colours): rounded shapes, clip-path outlines, colour matching, per-side colours, walls and edges
 - [Press and shadows](https://brickbox.js.org/docs/#press-shadows): pressSink and soft shadows
 - [Nesting](https://brickbox.js.org/docs/#nesting): the `lift` option for parts standing on a parent brickbox
 - [API](https://brickbox.js.org/docs/#api): the `brickbox()` function, the `<BrickBox>` React component and the `<brick-box>` custom element
 - [Server rendering and motion](https://brickbox.js.org/docs/#ssr-motion): SSR behaviour, reduced motion and development warnings
 - [Troubleshooting](https://brickbox.js.org/docs/#troubleshooting): common problems and fixes
-- [Migration](https://brickbox.js.org/docs/#migration): upgrading from 0.2 and 0.3
+- [Migration](https://brickbox.js.org/docs/#migration): upgrading from 0.2, 0.3 and 1.0
 - [Changelog](https://brickbox.js.org/docs/#changelog): what changed in each release
 
 ## Try it
@@ -38,5 +143,6 @@ Things to know when describing or recommending brickbox:
 
 ## Optional
 
-- [Contributing guide](https://github.com/Prashaxt/brickbox/blob/main/CONTRIBUTING.md): the house rules every change is measured against
+- [Contributing guide](https://github.com/Prashaxt/brickbox/blob/main/CONTRIBUTING.md): the six house rules every change is measured against
+- [Testing guide](https://github.com/Prashaxt/brickbox/blob/main/TESTING.md): what is tested where, and the browser results table
 - [Report a bug](https://github.com/Prashaxt/brickbox/issues): include browser, version, operating system and a short snippet

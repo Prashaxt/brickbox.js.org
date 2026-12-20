@@ -256,7 +256,7 @@ export default function Layout() {
                 <span className="face">depth.</span>
               </BrickBox>
             </h2>
-            <p>Free, open source, about 9.8 KB.</p>
+            <p>Free, open source, about 10 KB.</p>
             <div className="frow">
               <a className="fb amber" href={NPM}>
                 Get it on npm
