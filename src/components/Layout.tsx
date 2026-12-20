@@ -225,7 +225,7 @@ export default function Layout() {
           ))}
         </nav>
         <Link className="sbcard" to="/docs#changelog">
-          <small>v1.0.0</small>
+          <small>v1.1.0</small>
           <b>Changelog</b>
         </Link>
         <a className="pl gh" href={REPO}>

@@ -315,7 +315,7 @@ function ShapesColours() {
 
       <h3>Colour matching</h3>
       <p>
-        With <code>sideColor="match"</code>, brickbox reads the child’s computed background when the box is built.
+        With <code>sideColor="match"</code> (or any single side set to <code>"match"</code>), brickbox reads the child’s computed background when the box is built.
       </p>
       <ul className="dlist">
         <li>
@@ -351,6 +351,18 @@ function ShapesColours() {
           <code>sideColor</code> accepts <code>"match"</code> or any CSS colour, which paints the walls exactly that colour.{' '}
           <code>"none"</code> (or <code>"transparent"</code>) builds no walls at all, which suits a box that only tilts its
           children.
+        </li>
+        <li>
+          Each side can have its own colour. <code>sideTopColor</code>, <code>sideRightColor</code>,{' '}
+          <code>sideBottomColor</code> and <code>sideLeftColor</code> take the same values as <code>sideColor</code>,
+          which stays the fallback for any side you leave out. <code>"none"</code> on one side leaves just that side
+          without walls. The walls are skipped entirely only when all four sides are <code>"none"</code> or{' '}
+          <code>"transparent"</code>.
+        </li>
+        <li>
+          A wall belongs to the side it faces. On a curved shape each side is a sector with hard edges between them, and
+          the walls around a hole face into it. <code>shading</code> still follows <code>sideColor</code> alone: on for{' '}
+          <code>"match"</code>, off for a colour, unless you set it yourself.
         </li>
         <li>
           <code>shading</code> and <code>light</code> control the lighting on the walls.
@@ -477,8 +489,8 @@ const ATTRS: [string, ReactNode][] = [
     <>Booleans. Present, or any value except <code>"false"</code>, means true. <code>="false"</code> means false.</>,
   ],
   [
-    'side-color, edge-color',
-    <>Any CSS colour, plus <code>match</code> or <code>none</code> for <code>side-color</code> and <code>none</code> or <code>auto</code> for <code>edge-color</code>.</>,
+    'side-color, side-top-color, side-right-color, side-bottom-color, side-left-color, edge-color',
+    <>Any CSS colour, plus <code>match</code> or <code>none</code> for the four side colours and <code>side-color</code>, and <code>none</code> or <code>auto</code> for <code>edge-color</code>.</>,
   ],
   ['light', <>A word such as <code>top-left</code>, or a number in degrees.</>],
   ['ignore', <>A CSS selector.</>],
@@ -656,6 +668,13 @@ function Migration() {
         <code>clip-path</code>, and walls and shadows that follow the face as it changes. You can usually delete{' '}
         <code>update()</code> calls you added only to refresh colours. <code>update({'{}'})</code> still works. The core
         grows by about 2.2 KB gzipped.
+      </p>
+      <h3>1.0 to 1.1: nothing breaks</h3>
+      <p>
+        Existing boxes look and behave the same. What is new: <code>sideTopColor</code>, <code>sideRightColor</code>,{' '}
+        <code>sideBottomColor</code> and <code>sideLeftColor</code> (attributes <code>side-top-color</code> and so on),
+        which colour each side on its own and fall back to <code>sideColor</code>. The core grows by about 200 bytes
+        gzipped.
       </p>
       <p>
         Everything that changed in each release is in the <a href="#changelog">changelog</a> below.
